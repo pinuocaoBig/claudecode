@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>凤凰飞翔 - 中国风Flappy Bird</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #FFE4B5 0%, #F0E68C 50%, #D2691E 100%);
+            font-family: 'Ma Shan Zheng', cursive, 'Microsoft YaHei', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(255,215,0,0.3) 1px, transparent 1px),
+                radial-gradient(circle at 80% 80%, rgba(255,69,0,0.2) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .game-container {
+            position: relative;
+            text-align: center;
+        }
+
+        canvas {
+            border: 5px solid #8B4513;
+            border-radius: 15px;
+            background: linear-gradient(to bottom,
+                #87CEEB 0%,
+                #FFE4B5 30%,
+                #F0E68C 70%,
+                #32CD32 100%);
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 0 20px rgba(139, 69, 19, 0.5);
+        }
+
+        .game-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #8B0000;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255,215,0,0.8);
+        }
+
+        .title {
+            position: absolute;
+            top: -60px;
+            width: 100%;
+            color: #8B0000;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(255,215,0,0.8);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(139, 0, 0, 0.9), rgba(255, 69, 0, 0.9));
+            color: #FFD700;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(139, 0, 0, 0.9), rgba(255, 69, 0, 0.9));
+            color: #FFD700;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            display: block;
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            z-index: 1000;
+            max-width: 350px;
+            width: 80%;
+        }
+
+        .game-over h2 {
+            margin: 0 0 20px 0;
+            font-size: 42px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .start-screen h2 {
+            margin: 0 0 15px 0;
+            font-size: 32px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .pause-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(139, 0, 0, 0.95), rgba(255, 69, 0, 0.95));
+            color: #FFD700;
+            padding: 35px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            z-index: 1000;
+            max-width: 300px;
+            width: 75%;
+        }
+
+        .pause-screen h2 {
+            margin: 0 0 20px 0;
+            font-size: 36px;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .pause-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(139, 0, 0, 0.8);
+            color: #FFD700;
+            border: 2px solid #FFD700;
+            border-radius: 8px;
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .pause-btn:hover {
+            background: rgba(255, 69, 0, 0.9);
+            transform: scale(1.1);
+        }
+
+        .game-over p {
+            margin: 10px 0;
+            font-size: 22px;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #8B0000;
+            border: 2px solid #8B0000;
+            padding: 15px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: inherit;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            background: linear-gradient(135deg, #FFA500, #FFD700);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            color: #8B0000;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255,215,0,0.8);
+        }
+
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(255,215,0,0.8);
+        }
+
+        .music-controls {
+            position: absolute;
+            top: 15px;
+            right: 65px;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .music-toggle-main {
+            background: rgba(139, 0, 0, 0.8);
+            color: #FFD700;
+            border: 2px solid #FFD700;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .music-toggle-main:hover {
+            background: rgba(255, 69, 0, 0.9);
+            transform: scale(1.1);
+        }
+
+        .music-panel {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: linear-gradient(135deg, rgba(139, 0, 0, 0.95), rgba(255, 69, 0, 0.95));
+            border: 2px solid #FFD700;
+            border-radius: 15px;
+            padding: 15px;
+            min-width: 180px;
+            transform: translateY(-10px);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+
+        .music-controls:hover .music-panel,
+        .music-controls.active .music-panel {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .music-btn {
+            background: rgba(255, 215, 0, 0.2);
+            color: #FFD700;
+            border: 1px solid #FFD700;
+            border-radius: 8px;
+            width: 35px;
+            height: 35px;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .music-btn:hover {
+            background: rgba(255, 215, 0, 0.4);
+            transform: scale(1.05);
+        }
+
+        .volume-control {
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .volume-label {
+            color: #FFD700;
+            font-size: 12px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .volume-slider {
+            width: 120px;
+            height: 4px;
+            background: rgba(255,215,0,0.3);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #FFD700;
+            cursor: pointer;
+        }
+
+        .volume-slider::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #FFD700;
+            cursor: pointer;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="title">🐉 凤凰飞翔 🐉</div>
+
+        <!-- 音乐控制 -->
+        <div class="music-controls">
+            <div class="music-toggle-main" onclick="toggleMusicPanel()" title="音乐设置">
+                🎵
+            </div>
+            <div class="music-panel">
+                <div style="text-align: center; margin-bottom: 10px;">
+                    <button class="music-btn" id="musicToggle" onclick="toggleMusic()" title="播放/暂停音乐">🎵</button>
+                    <button class="music-btn" id="soundToggle" onclick="toggleSound()" title="音效开关">🔊</button>
+                </div>
+                <div class="volume-control">
+                    <span class="volume-label">🔊 音量</span>
+                    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="50" onchange="changeVolume()">
+                </div>
+            </div>
+        </div>
+
+        <!-- 音频元素 -->
+        <audio id="backgroundMusic" loop preload="auto">
+            <source src="./sounds/background.mp3" type="audio/mpeg">
+            <source src="./sounds/background.ogg" type="audio/ogg">
+            <!-- 如果没有音频文件，使用静默 -->
+        </audio>
+
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
+
+        <!-- 暂停按钮 -->
+        <button class="pause-btn" id="pauseBtn" onclick="togglePause()" title="暂停游戏 (ESC)" style="display: none;">⏸️</button>
+
+        <div class="game-info">
+            <div>🏮 得分: <span id="score">0</span></div>
+            <div>🏆 最高分: <span id="highScore">0</span></div>
+        </div>
+        <div class="game-over" id="gameOver">
+            <h2>游戏结束!</h2>
+            <p>🐉 您的得分: <span id="finalScore">0</span></p>
+            <p>🏆 历史最高: <span id="finalHighScore">0</span></p>
+            <p style="font-size: 16px; margin-top: 15px;">💭 "凤凰涅槃，浴火重生"</p>
+            <button class="restart-btn" onclick="restartGame()">🔄 重新开始</button>
+        </div>
+        <div class="start-screen" id="startScreen">
+            <h2>🐉 凤凰飞翔 🐉</h2>
+            <p style="font-size: 20px; margin: 15px 0;">穿越竹林，展翅高飞</p>
+            <div style="display: flex; justify-content: space-between; margin: 20px 0; font-size: 16px;">
+                <span>🎋 避开竹子</span>
+                <span>🌸 收集分数</span>
+            </div>
+            <button class="restart-btn" onclick="startGame()">🚀 开始游戏</button>
+            <p style="font-size: 13px; margin-top: 15px; opacity: 0.8;">点击屏幕或按空格键控制凤凰</p>
+        </div>
+        <div class="pause-screen" id="pauseScreen">
+            <h2>⏸️ 游戏暂停</h2>
+            <p style="font-size: 18px; margin: 15px 0;">🐉 凤凰正在休息</p>
+            <p style="font-size: 14px; margin: 10px 0; opacity: 0.8;">当前得分: <span id="pauseScore">0</span></p>
+            <div style="margin: 25px 0;">
+                <button class="restart-btn" onclick="resumeGame()" style="margin-right: 10px;">▶️ 继续游戏</button>
+                <button class="restart-btn" onclick="restartFromPause()" style="background: linear-gradient(135deg, #FF6347, #FF4500);">🔄 重新开始</button>
+            </div>
+            <p style="font-size: 12px; opacity: 0.7;">按 ESC 键或点击按钮继续游戏</p>
+        </div>
+        <div class="instructions">
+            🖱️ 点击屏幕或按空格键让凤凰飞翔穿越竹林
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 音乐和音效控制
+        let musicEnabled = true;
+        let soundEnabled = true;
+        let backgroundMusic = document.getElementById('backgroundMusic');
+        let audioContext;
+        let musicPlaying = false;
+
+        // 初始化音频上下文
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch (e) {
+                console.log('Web Audio API not supported');
+            }
+        }
+
+        // 音乐控制面板开关
+        function toggleMusicPanel() {
+            const controls = document.querySelector('.music-controls');
+            controls.classList.toggle('active');
+        }
+
+        // 音乐控制函数
+        function toggleMusic() {
+            const musicToggle = document.getElementById('musicToggle');
+            if (musicEnabled && backgroundMusic) {
+                if (musicPlaying) {
+                    backgroundMusic.pause();
+                    musicToggle.textContent = '🎵';
+                    musicPlaying = false;
+                } else {
+                    backgroundMusic.play().catch(e => console.log('音乐播放失败:', e));
+                    musicToggle.textContent = '⏸️';
+                    musicPlaying = true;
+                }
+            }
+        }
+
+        // 音效开关
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const soundToggle = document.getElementById('soundToggle');
+            soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+            localStorage.setItem('phoenixSoundEnabled', soundEnabled);
+        }
+
+        // 音量控制
+        function changeVolume() {
+            const volume = document.getElementById('volumeSlider').value / 100;
+            if (backgroundMusic) {
+                backgroundMusic.volume = volume;
+            }
+            localStorage.setItem('phoenixVolume', volume);
+        }
+
+        // 使用Web Audio API生成音效
+        function playSound(frequency, duration, type = 'sine') {
+            if (!soundEnabled || !audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // 游戏音效
+        function playJumpSound() {
+            playSound(440, 0.1, 'square'); // 跳跃音效
+        }
+
+        function playScoreSound() {
+            playSound(660, 0.2, 'sine');   // 得分音效
+        }
+
+        function playGameOverSound() {
+            playSound(220, 0.5, 'sawtooth'); // 游戏结束音效
+        }
+
+        // 加载保存的设置
+        function loadAudioSettings() {
+            const savedVolume = localStorage.getItem('phoenixVolume');
+            const savedSoundEnabled = localStorage.getItem('phoenixSoundEnabled');
+
+            if (savedVolume) {
+                document.getElementById('volumeSlider').value = savedVolume * 100;
+                if (backgroundMusic) backgroundMusic.volume = savedVolume;
+            }
+
+            if (savedSoundEnabled !== null) {
+                soundEnabled = savedSoundEnabled === 'true';
+                document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+            }
+        }
+
+        // 游戏状态
+        let gameState = 'start';  // start, playing, paused, gameOver
+        let score = 0;
+        let highScore = localStorage.getItem('phoenixHighScore') || 0;
+
+        // 更新显示的最高分
+        document.getElementById('highScore').textContent = highScore;
+
+        // 凤凰对象
+        const phoenix = {
+            x: 80,
+            y: canvas.height / 2,
+            width: 40,
+            height: 35,
+            velocity: 0,
+            gravity: 0.35,          // 降低重力，让掉落更慢
+            jumpPower: -6.5,        // 进一步减小跳跃力度，减少振幅
+            maxVelocity: 8,         // 添加最大下落速度限制
+            maxUpVelocity: -7,      // 添加最大上升速度限制
+            wingPhase: 0
+        };
+
+        // 竹子管道数组
+        let bamboos = [];
+        const bambooWidth = 70;
+        const bambooGap = 160;
+        let bambooTimer = 0;
+
+        // 樱花粒子数组
+        let sakuraParticles = [];
+
+        // 云朵数组
+        let clouds = [];
+
+        // 初始化云朵
+        function initClouds() {
+            for (let i = 0; i < 4; i++) {
+                clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: 30 + Math.random() * 100,
+                    size: 20 + Math.random() * 15,
+                    speed: 0.5 + Math.random() * 0.5
+                });
+            }
+        }
+
+        // 初始化樱花
+        function initSakura() {
+            for (let i = 0; i < 10; i++) {
+                sakuraParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: 3 + Math.random() * 4,
+                    speedX: -1 - Math.random(),
+                    speedY: Math.random() * 2 - 1,
+                    rotation: Math.random() * 360
+                });
+            }
+        }
+
+        // 绘制凤凰
+        function drawPhoenix() {
+            const x = phoenix.x;
+            const y = phoenix.y;
+
+            // 凤凰身体渐变
+            const gradient = ctx.createLinearGradient(x, y, x + phoenix.width, y + phoenix.height);
+            gradient.addColorStop(0, '#FFD700');
+            gradient.addColorStop(0.5, '#FF6347');
+            gradient.addColorStop(1, '#DC143C');
+
+            ctx.fillStyle = gradient;
+
+            // 凤凰身体
+            ctx.beginPath();
+            ctx.ellipse(x + 20, y + 15, 18, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 凤凰翅膀动画
+            phoenix.wingPhase += 0.3;
+            const wingOffset = Math.sin(phoenix.wingPhase) * 5;
+
+            // 翅膀
+            ctx.fillStyle = '#FF4500';
+            ctx.beginPath();
+            ctx.ellipse(x + 5, y + 10 + wingOffset, 15, 8, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.ellipse(x + 8, y + 12 + wingOffset, 10, 5, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 凤凰头部
+            ctx.fillStyle = '#FF6347';
+            ctx.beginPath();
+            ctx.arc(x + 30, y + 10, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 眼睛
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(x + 33, y + 8, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(x + 34, y + 8, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 凤凰喙
+            ctx.fillStyle = '#FFA500';
+            ctx.beginPath();
+            ctx.moveTo(x + 38, y + 10);
+            ctx.lineTo(x + 45, y + 8);
+            ctx.lineTo(x + 42, y + 12);
+            ctx.closePath();
+            ctx.fill();
+
+            // 凤凰尾羽
+            const tailGradient = ctx.createLinearGradient(x - 10, y, x + 10, y + 30);
+            tailGradient.addColorStop(0, '#FF4500');
+            tailGradient.addColorStop(0.5, '#FFD700');
+            tailGradient.addColorStop(1, '#DC143C');
+
+            ctx.fillStyle = tailGradient;
+            ctx.beginPath();
+            ctx.ellipse(x - 5, y + 20, 12, 20, 0.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 绘制竹子
+        function drawBamboo(bamboo) {
+            const segments = 8;
+            const segmentHeight = bamboo.topHeight / segments;
+            const bottomSegments = Math.floor((canvas.height - bamboo.topHeight - bambooGap) / segmentHeight);
+
+            // 绘制上竹子
+            for (let i = 0; i < segments; i++) {
+                const y = i * segmentHeight;
+                drawBambooSegment(bamboo.x, y, bambooWidth, segmentHeight);
+            }
+
+            // 绘制下竹子
+            const bottomStart = bamboo.topHeight + bambooGap;
+            for (let i = 0; i < bottomSegments; i++) {
+                const y = bottomStart + i * segmentHeight;
+                drawBambooSegment(bamboo.x, y, bambooWidth, segmentHeight);
+            }
+
+            // 竹子顶部装饰
+            ctx.fillStyle = '#228B22';
+            ctx.fillRect(bamboo.x - 8, bamboo.topHeight - 25, bambooWidth + 16, 25);
+            ctx.fillRect(bamboo.x - 8, bamboo.topHeight + bambooGap, bambooWidth + 16, 25);
+
+            // 竹叶装饰
+            drawBambooLeaves(bamboo.x + bambooWidth/2, bamboo.topHeight - 15);
+            drawBambooLeaves(bamboo.x + bambooWidth/2, bamboo.topHeight + bambooGap + 15);
+        }
+
+        // 绘制竹子段
+        function drawBambooSegment(x, y, width, height) {
+            // 竹子主体
+            const gradient = ctx.createLinearGradient(x, y, x + width, y);
+            gradient.addColorStop(0, '#90EE90');
+            gradient.addColorStop(0.5, '#32CD32');
+            gradient.addColorStop(1, '#228B22');
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x, y, width, height);
+
+            // 竹节
+            if (height > 15) {
+                ctx.fillStyle = '#006400';
+                ctx.fillRect(x - 2, y + height - 5, width + 4, 5);
+            }
+
+            // 竹子纹理
+            ctx.strokeStyle = '#228B22';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x + width * 0.3, y);
+            ctx.lineTo(x + width * 0.3, y + height);
+            ctx.moveTo(x + width * 0.7, y);
+            ctx.lineTo(x + width * 0.7, y + height);
+            ctx.stroke();
+        }
+
+        // 绘制竹叶
+        function drawBambooLeaves(x, y) {
+            ctx.fillStyle = '#32CD32';
+
+            // 左侧叶子
+            ctx.beginPath();
+            ctx.ellipse(x - 15, y, 8, 15, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 右侧叶子
+            ctx.beginPath();
+            ctx.ellipse(x + 15, y, 8, 15, 0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 中间叶子
+            ctx.beginPath();
+            ctx.ellipse(x, y - 10, 6, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 绘制樱花
+        function drawSakura() {
+            sakuraParticles.forEach(particle => {
+                ctx.save();
+                ctx.translate(particle.x, particle.y);
+                ctx.rotate(particle.rotation * Math.PI / 180);
+
+                ctx.fillStyle = '#FFB6C1';
+                ctx.beginPath();
+
+                // 绘制五瓣樱花
+                for (let i = 0; i < 5; i++) {
+                    ctx.rotate(Math.PI * 2 / 5);
+                    ctx.beginPath();
+                    ctx.ellipse(0, -particle.size/2, particle.size/3, particle.size, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // 更新樱花位置
+                particle.x += particle.speedX;
+                particle.y += particle.speedY;
+                particle.rotation += 2;
+
+                // 重置超出边界的樱花
+                if (particle.x < -10) {
+                    particle.x = canvas.width + 10;
+                    particle.y = Math.random() * canvas.height;
+                }
+                if (particle.y > canvas.height + 10) {
+                    particle.y = -10;
+                    particle.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        // 绘制云朵
+        function drawClouds() {
+            clouds.forEach(cloud => {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+
+                ctx.beginPath();
+                ctx.arc(cloud.x - 20, cloud.y, cloud.size * 0.8, 0, Math.PI * 2);
+                ctx.arc(cloud.x, cloud.y, cloud.size, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 20, cloud.y, cloud.size * 0.9, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 35, cloud.y, cloud.size * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+
+                cloud.x -= cloud.speed;
+                if (cloud.x < -50) {
+                    cloud.x = canvas.width + 50;
+                    cloud.y = 30 + Math.random() * 100;
+                }
+            });
+        }
+
+        // 更新凤凰位置
+        function updatePhoenix() {
+            if (gameState !== 'playing') return;
+
+            phoenix.velocity += phoenix.gravity;
+
+            // 限制最大下落速度，让掉落更优雅
+            if (phoenix.velocity > phoenix.maxVelocity) {
+                phoenix.velocity = phoenix.maxVelocity;
+            }
+
+            // 限制最大上升速度，减少飞行振幅
+            if (phoenix.velocity < phoenix.maxUpVelocity) {
+                phoenix.velocity = phoenix.maxUpVelocity;
+            }
+
+            phoenix.y += phoenix.velocity;
+
+            // 检查边界碰撞
+            if (phoenix.y <= 0 || phoenix.y + phoenix.height >= canvas.height - 30) {
+                gameOver();
+            }
+        }
+
+        // 更新竹子
+        function updateBamboos() {
+            if (gameState !== 'playing') return;
+
+            // 生成新竹子
+            bambooTimer++;
+            if (bambooTimer > 120) {
+                bamboos.push({
+                    x: canvas.width,
+                    topHeight: Math.random() * (canvas.height - bambooGap - 150) + 80,
+                    passed: false
+                });
+                bambooTimer = 0;
+            }
+
+            // 移动竹子并检查碰撞
+            for (let i = bamboos.length - 1; i >= 0; i--) {
+                bamboos[i].x -= 2.5;
+
+                // 检查碰撞
+                if (phoenix.x < bamboos[i].x + bambooWidth &&
+                    phoenix.x + phoenix.width > bamboos[i].x &&
+                    (phoenix.y < bamboos[i].topHeight ||
+                     phoenix.y + phoenix.height > bamboos[i].topHeight + bambooGap)) {
+                    gameOver();
+                }
+
+                // 计分
+                if (!bamboos[i].passed && phoenix.x > bamboos[i].x + bambooWidth) {
+                    bamboos[i].passed = true;
+                    score++;
+                    document.getElementById('score').textContent = score;
+                    playScoreSound(); // 播放得分音效
+                }
+
+                // 移除屏幕外的竹子
+                if (bamboos[i].x + bambooWidth < 0) {
+                    bamboos.splice(i, 1);
+                }
+            }
+        }
+
+        // 暂停/继续游戏
+        function togglePause() {
+            if (gameState === 'playing') {
+                pauseGame();
+            } else if (gameState === 'paused') {
+                resumeGame();
+            }
+        }
+
+        // 暂停游戏
+        function pauseGame() {
+            if (gameState !== 'playing') return;
+
+            gameState = 'paused';
+            document.getElementById('pauseScore').textContent = score;
+            document.getElementById('pauseScreen').style.display = 'block';
+            document.getElementById('pauseBtn').textContent = '▶️';
+
+            // 暂停背景音乐
+            if (backgroundMusic && musicPlaying) {
+                backgroundMusic.pause();
+            }
+        }
+
+        // 继续游戏
+        function resumeGame() {
+            if (gameState !== 'paused') return;
+
+            gameState = 'playing';
+            document.getElementById('pauseScreen').style.display = 'none';
+            document.getElementById('pauseBtn').textContent = '⏸️';
+
+            // 恢复背景音乐
+            if (backgroundMusic && musicEnabled) {
+                backgroundMusic.play().catch(e => console.log('音乐恢复失败:', e));
+            }
+        }
+
+        // 从暂停状态重新开始
+        function restartFromPause() {
+            document.getElementById('pauseScreen').style.display = 'none';
+            restartGame();
+        }
+
+        // 凤凰跳跃
+        function jump() {
+            if (gameState === 'start') {
+                startGame();
+            } else if (gameState === 'playing') {
+                phoenix.velocity = phoenix.jumpPower;
+                playJumpSound(); // 播放跳跃音效
+            }
+            // 暂停状态不响应跳跃
+        }
+
+        // 游戏结束
+        function gameOver() {
+            gameState = 'gameOver';
+            playGameOverSound(); // 播放游戏结束音效
+
+            // 更新最高分
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('phoenixHighScore', highScore);
+            }
+
+            // 显示游戏结束界面
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalHighScore').textContent = highScore;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        // 开始游戏
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            phoenix.y = canvas.height / 2;
+            phoenix.velocity = 0;
+            bamboos = [];
+            bambooTimer = 0;
+
+            document.getElementById('score').textContent = '0';
+            document.getElementById('highScore').textContent = highScore;
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'flex';
+
+            // 尝试播放背景音乐
+            if (musicEnabled && backgroundMusic && !musicPlaying) {
+                backgroundMusic.play().catch(e => {
+                    console.log('背景音乐自动播放被阻止，请点击音乐按钮手动播放');
+                });
+                musicPlaying = true;
+                document.getElementById('musicToggle').textContent = '⏸️';
+            }
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            gameState = 'playing';
+            score = 0;
+            phoenix.y = canvas.height / 2;
+            phoenix.velocity = 0;
+            bamboos = [];
+            bambooTimer = 0;
+
+            document.getElementById('score').textContent = '0';
+            document.getElementById('highScore').textContent = highScore;
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'flex';
+            document.getElementById('pauseBtn').textContent = '⏸️';
+
+            // 重新开始时也尝试播放背景音乐
+            if (musicEnabled && backgroundMusic) {
+                backgroundMusic.play().catch(e => {
+                    console.log('背景音乐播放失败:', e);
+                });
+                musicPlaying = true;
+                document.getElementById('musicToggle').textContent = '⏸️';
+            }
+        }
+
+        // 绘制地面
+        function drawGround() {
+            // 地面
+            const groundGradient = ctx.createLinearGradient(0, canvas.height - 30, 0, canvas.height);
+            groundGradient.addColorStop(0, '#8B4513');
+            groundGradient.addColorStop(1, '#654321');
+
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
+
+            // 草地效果
+            ctx.fillStyle = '#228B22';
+            for (let i = 0; i < canvas.width; i += 15) {
+                ctx.fillRect(i, canvas.height - 35, 8, 8);
+                ctx.fillRect(i + 5, canvas.height - 32, 6, 5);
+            }
+        }
+
+        // 绘制中国风背景元素
+        function drawChineseElements() {
+            // 山峦轮廓
+            ctx.fillStyle = 'rgba(105, 105, 105, 0.4)';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height * 0.7);
+            for (let i = 0; i <= canvas.width; i += 50) {
+                ctx.lineTo(i, canvas.height * 0.7 - Math.sin(i * 0.01) * 30);
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.lineTo(0, canvas.height);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 绘制背景元素
+            drawChineseElements();
+            drawClouds();
+            drawSakura();
+
+            // 更新游戏对象
+            updatePhoenix();
+            updateBamboos();
+
+            // 绘制游戏对象
+            bamboos.forEach(drawBamboo);
+            drawPhoenix();
+            drawGround();
+
+            // 如果游戏暂停，添加半透明遮罩
+            if (gameState === 'paused') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // 暂停提示
+                ctx.fillStyle = 'rgba(255, 215, 0, 0.8)';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('⏸️ 游戏已暂停', canvas.width / 2, canvas.height / 2 - 50);
+                ctx.font = 'bold 16px Arial';
+                ctx.fillText('按 ESC 键继续', canvas.width / 2, canvas.height / 2 - 20);
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 事件监听
+        canvas.addEventListener('click', jump);
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                jump();
+            } else if (e.code === 'Escape') {
+                e.preventDefault();
+                // ESC键暂停/继续游戏
+                if (gameState === 'playing' || gameState === 'paused') {
+                    togglePause();
+                }
+            }
+        });
+
+        // 触摸事件支持
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            jump();
+        });
+
+        // 初始化游戏
+        initClouds();
+        initSakura();
+        initAudio();
+        loadAudioSettings();
+
+        // 添加用户交互启动音频上下文
+        document.addEventListener('click', function initAudioOnInteraction() {
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }, { once: true });
+
+        // 点击外部关闭音乐面板
+        document.addEventListener('click', function(e) {
+            const controls = document.querySelector('.music-controls');
+            const panel = document.querySelector('.music-panel');
+
+            if (controls && !controls.contains(e.target)) {
+                controls.classList.remove('active');
+            }
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
